@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mq"
+version = "1.0.0"
+description = "Read-only, offline Maven query CLI built for AI agents"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+mq = "mq.cli:main"
+
+[tool.setuptools]
+packages = ["mq"]
