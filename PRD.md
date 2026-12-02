@@ -52,7 +52,7 @@ Basic syntax: `mq <command> [query] [options]`
 | Command | Arguments | Description | Default plain-text example | `--json` compact example |
 | --- | --- | --- | --- | --- |
 | `info` | none | List every module's coordinates (`groupId:artifactId:version`) and relative path | `com.app:core:1.0.0 (core/pom.xml)` | `[{"mod":"com.app:core:1.0.0","file":"core/pom.xml"}]` |
-| `deps` | `[keyword]` | List all direct dependencies, optionally filtered by keyword | `[core]`, newline, `  org.slf4j:slf4j-api:2.0.9 (compile)` | `[{"mod":"core","deps":["org.slf4j:slf4j-api:2.0.9:compile"]}]` |
+| `deps` | `[keyword]` | List the direct dependencies each module declares, optionally filtered by keyword | `[core]`, newline, `  org.slf4j:slf4j-api:2.0.9 (compile)` | `[{"mod":"core","deps":["org.slf4j:slf4j-api:2.0.9:compile"]}]` |
 | `search` | `<keyword>` | Search for a package across all modules; only modules with matches are printed | `[user-svc]`, newline, `  com.auth0:java-jwt:4.4.0 (compile)` | `[{"mod":"user-svc","deps":["com.auth0:java-jwt:4.4.0:compile"]}]` |
 | `props` | `[keyword]` | Show each module's effective `<properties>` key/value pairs (including those inherited from parents) | `[core] java.version=21, quarkus.version=3.15.1` | `[{"mod":"core","props":{"java.version":"21"}}]` |
 
@@ -60,6 +60,8 @@ Basic syntax: `mq <command> [query] [options]`
 
 * **Keyword matching**: The `[keyword]` for `deps` and `search` is a **case-insensitive substring match** against `groupId`, `artifactId`, and the combined `groupId:artifactId` string.
 * **Module name disambiguation**: Modules are displayed by `artifactId` by default. If the same `artifactId` appears more than once in a project, the module's path relative to the root (e.g., `services/api`) is used as its identifier instead, to avoid ambiguous output.
+* **Declared dependencies only**: `deps` and `search` list the dependencies a module declares itself. Dependencies inherited from a parent POM's `<dependencies>` are listed once, under the parent module, rather than repeated under every child.
+* **Empty results**: `deps`, `search`, and `props` omit modules with no (matching) entries; when nothing matches, plain text prints nothing and `--json` prints `[]`.
 
 #### Global Options
 
@@ -83,14 +85,18 @@ Basic syntax: `mq <command> [query] [options]`
 
 #### 3. Inheritance Chain & Safeguards
 
-* Follow `<parent>`'s `<relativePath>` (defaulting to `../pom.xml` when not declared) upward to chain local parent modules.
-* **Empty tag handling**: An empty `<relativePath/>` or `<relativePath></relativePath>` means "do not look in parent directories"; resolve the parent from the local `~/.m2/repository` cache directly.
+* **Parent lookup order**: For each `<parent>`, try in order:
+  1. The file at `<relativePath>` (defaulting to `../pom.xml` when not declared; a directory means its `pom.xml`), accepted only if its `groupId:artifactId` matches the declared parent.
+  2. A workspace module with the same `groupId:artifactId`.
+  3. The local `~/.m2/repository` cache (see §3.2.4).
+* **Empty tag handling**: An empty `<relativePath/>` or `<relativePath></relativePath>` means "do not look in parent directories": step 1 is skipped and lookup starts at the workspace modules, then the local repository cache.
 * **Cycle protection**: Track the set of absolute file paths already resolved. On detecting a cycle, stop walking upward immediately, print a single-line warning to `stderr`, and keep the data gathered so far.
 * **Coordinate inheritance**: If a child module omits `<groupId>` or `<version>`, inherit it from the parent POM.
 
 #### 4. Read-Only Local `~/.m2/repository` Cache & BOM Resolution
 
-* When a parent POM is not in the local workspace, or `<dependencyManagement>` contains a BOM declaration (`<type>pom</type>` with `<scope>import</scope>`), look it up at `<repo>/<groupId-path>/<artifactId>/<version>/<artifactId>-<version>.pom`, where `<repo>` is the `MAVEN_REPO_LOCAL` environment variable if set, otherwise `~/.m2/repository`.
+* When a parent POM or an imported BOM (`<type>pom</type>` with `<scope>import</scope>` in `<dependencyManagement>`) is not a workspace module, look it up at `<repo>/<groupId-path>/<artifactId>/<version>/<artifactId>-<version>.pom`, where `<repo>` is the `MAVEN_REPO_LOCAL` environment variable if set, otherwise `~/.m2/repository`.
+* A BOM is resolved in its own context: its parent chain, its own properties, and any BOMs it imports in turn, not the importing project's properties. Repeated or circular imports are resolved once and never loop.
 * After reading a BOM, flatten its `<dependencyManagement>` version table and merge BOMs in declaration order (first declared wins, matching Maven semantics). Entries declared explicitly in `<dependencyManagement>` always take precedence over entries imported from a BOM.
 * If the local cache has no matching file, or `--no-m2` is set, do not fail; versions that cannot be resolved remain marked as `managed`.
 
@@ -109,7 +115,8 @@ Basic syntax: `mq <command> [query] [options]`
   3. Imported BOMs, from the current module up through its parent chain (nearest first; within one POM, first declared wins).
   4. If nothing matches, mark the version as `managed`.
 * **Scope and modifier fields**:
-  * When `<scope>` is not declared, default it to `compile`.
+  * When `<scope>` is not declared, use the scope from the matching managed entry (same precedence as versions), as Maven does; if none declares one, default to `compile`.
+  * Managed entries are matched on `groupId:artifactId` plus `classifier` when present.
   * When `<classifier>` is declared, append it to the coordinates (format: `groupId:artifactId:version:classifier`).
   * When `<optional>true</optional>` is set, add an explicit `optional` marker in both the plain-text parentheses and the JSON string (e.g., `compile,optional`), so agents don't mistake it for a required runtime dependency.
 
@@ -123,10 +130,20 @@ Separate targets reflect the runtime characteristics of Nuitka's two packaging m
 
 | Metric | `--standalone` (recommended default) | `--onefile` (optional) |
 | --- | --- | --- |
-| **Single-file scan (incl. cold start)** | < 40 ms | 150–350 ms (incl. self-extraction overhead) |
+| **Single-file scan (incl. cold start)** | Linux < 40 ms; macOS and Windows < 70 ms | 150–350 ms (incl. self-extraction overhead) |
 | **Medium project (15–20 modules), total** | < 80 ms | 200–400 ms |
 | **Peak RSS** | < 40 MB | < 45 MB |
 | **Distribution size** | Unpacked directory < 25 MB | Single file < 18 MB |
+
+The single-file target differs by platform because cold start of the packaged Python runtime dominates that measurement, and it is slower on macOS and Windows. Measured on v1.0.0 (`scripts/bench.py`, median of 15 runs):
+
+| Platform | Single file | 20 modules | Peak RSS |
+| --- | --- | --- | --- |
+| Linux x64 / arm64 (GitHub Actions) | 29.7 / 29.9 ms | 32.6 / 32.6 ms | 18.9 / 17.3 MB |
+| macOS arm64 / x64 (GitHub Actions) | 64.1 / 58.7 ms | 57.9 / 63.9 ms | 20.5 / 13.8 MB |
+| Windows x64 (GitHub Actions / local) | 47.4 / 34.0 ms | 55.8 / 38.3 ms | 16.9 / 21.1 MB |
+
+Sizes on Windows x64: standalone directory 13 MB; onefile 4.3 MB at 134–145 ms per run. Shared CI runners are noisy, so CI reports these numbers without failing the build on them.
 
 > If a future release makes "single file under 10 MB with cold start under 15 ms" a hard requirement, the core engine can be ported to a natively compiled language (e.g., Go or Zig) while keeping exactly the same CLI contract.
 
@@ -140,8 +157,8 @@ Baseline: a standard 200-line `pom.xml` (about 1,800 tokens).
 
 ### 4.3 Build, Cross-Platform & Name-Collision Strategy
 
-* **Zero external dependencies**: Only Python standard library modules are allowed (`sys`, `os`, `re`, `json`, `argparse`, `xml.etree.ElementTree`, `pathlib`).
-* **Slim Nuitka builds**: Explicitly exclude unneeded standard library modules at compile time (`tkinter`, `unittest`, `pydoc`, `test`, `email`, `http`).
+* **Zero external dependencies**: At runtime only these Python standard library modules are used: `sys`, `os`, `re`, `json`, `xml.etree.ElementTree`. Argument parsing is hand-written rather than `argparse`, to keep `--help` within 15 lines and invalid arguments on exit code `1` with a single-line error; paths use `os.path` rather than `pathlib`. Tests use the standard library's `unittest`; Nuitka is the only build-time dependency.
+* **Slim Nuitka builds**: Explicitly exclude unneeded standard library modules at compile time (`tkinter`, `unittest`, `pydoc`, `test`, `email`, `http`), plus modules reachable only through lazy, function-level imports inside the standard library (e.g., `os.popen` → `subprocess` → … → `urllib` → `ssl`). Without these exclusions, the build ships OpenSSL, sockets, and compression libraries that never run (23 MB vs 13 MB on Windows). The full list lives in `scripts/build.py`.
 * **Supported platforms**: Linux (x86_64 / arm64), macOS (Apple Silicon / Intel), and Windows (x64).
 * **Command name collisions**: `mq` is a short name and may collide on `PATH` with existing tools (e.g., the Markdown AST query tool also named `mq`). Release and install scripts must support coexisting via an alias or a renamed binary (e.g., `mvnq`); core logic must not depend on the executable's name.
 
@@ -177,6 +194,6 @@ Only when `mq` reports a version as `managed` and the final transitive dependenc
 
 ## 6. Milestones & Roadmap
 
-* **Phase 1 (v1.0.0 / MVP)**: The four subcommands `info`, `deps`, `search`, and `props`; multi-module inheritance chains; read-only local `~/.m2/repository` cache and BOM import resolution; edge-case tests; and the Nuitka build pipeline for all three platforms.
+* **Phase 1 (v1.0.0 / MVP), done**: The four subcommands `info`, `deps`, `search`, and `props`; multi-module inheritance chains; read-only local `~/.m2/repository` cache and BOM import resolution; edge-case tests; and the Nuitka build pipeline for all three platforms.
 * **Phase 2 (v1.1.0)**: A `plugins` subcommand for querying `<build><plugins>` and `<pluginManagement>`; support for `-Dkey=value` property overrides from the project's `.mvn/maven.config`.
 * **Phase 3 (v1.2.0)**: An `--mcp` mode for native Model Context Protocol tool integration; based on measured performance, decide whether to rewrite the parsing core in a natively compiled language.
