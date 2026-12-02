@@ -21,8 +21,11 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NS = 'xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
 
+# PRD §4.1: the standalone single-file target is per platform, because cold
+# start of the packaged runtime dominates it and is slower on macOS and Windows.
+SINGLE_MS = 40 if sys.platform.startswith("linux") else 70
 TOKENS = {"info_tok": 30, "search_tok": 40, "deps_json_tok": 350}
-STANDALONE = {"single_ms": 40, "medium_ms": 80, "peak_rss_mb": 40, **TOKENS}
+STANDALONE = {"single_ms": SINGLE_MS, "medium_ms": 80, "peak_rss_mb": 40, **TOKENS}
 ONEFILE = {"single_ms": 350, "medium_ms": 400, "peak_rss_mb": 45, **TOKENS}
 
 
