@@ -7,6 +7,26 @@ on:
   pull_request:
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v5
+      - name: ruff and ty
+        run: mise run lint
+
+  # The oldest Python that pyproject.toml supports (requires-python >= 3.10).
+  test-min-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v5
+      - name: Unit tests on Python 3.10
+        run: |
+          mise install python@3.10
+          mise exec python@3.10 -- python --version
+          mise exec python@3.10 -- python -m unittest discover -s tests
+
   build:
     strategy:
       fail-fast: false
@@ -20,21 +40,18 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      # Installs the Python and uv versions pinned in mise.toml.
+      - uses: jdx/mise-action@v5
       - name: Unit tests
-        run: python -m unittest discover -s tests
-      - name: Install Nuitka
-        run: python -m pip install nuitka
+        run: mise run test
       - name: Build (standalone)
-        run: python scripts/build.py
+        run: mise run build
       - name: Smoke test and benchmark
         shell: bash
         run: |
           BIN=$(find dist/standalone -type f \( -name mvq -o -name mvq.exe \) | head -1)
           "$BIN" -h
-          python scripts/bench.py --bin "$BIN"
+          mise run bench -- --bin "$BIN"
       - uses: actions/upload-artifact@v4
         with:
           name: mvq-${{ matrix.target }}

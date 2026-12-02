@@ -13,5 +13,42 @@ dependencies = []
 [project.scripts]
 mvq = "mvq.cli:main"
 
+[dependency-groups]
+# Build-time only: compiles mvq into a native executable (scripts/build.py).
+build = ["nuitka==4.4.1"]
+# Development only: linting, formatting and type checking (`mise run lint`).
+dev = ["ruff==0.17.6", "ty==1.0.0"]
+
 [tool.setuptools]
 packages = ["mvq"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # import sorting
+    "B",        # bugbear: likely bugs
+    "UP",       # pyupgrade: modern syntax for py310+
+    "SIM",      # simplifications
+    "RUF",      # ruff-specific checks
+    "ANN",      # type annotations on every function (checked by ty)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501", "ANN"]  # long inline POM fixtures read better on one line
+"scripts/*" = ["ANN"]  # helper scripts need not be fully annotated
+
+[tool.ty.environment]
+python-version = "3.10"
+# tests/ import their shared helpers module by bare name.
+extra-paths = ["tests"]
+
+[tool.ty.src]
+include = ["mvq", "tests", "scripts"]
+
+[tool.ty.terminal]
+error-on-warning = true

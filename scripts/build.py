@@ -6,7 +6,8 @@ Usage:
   python scripts/build.py --name NAME     # another executable name (avoid PATH clashes)
 
 Output goes to dist/standalone/mvq.dist/ or dist/onefile/ (separate folders, since a
-onefile build removes its intermediate mvq.dist). Requires `pip install nuitka` and a C compiler
+onefile build removes its intermediate mvq.dist). Requires Nuitka (`mise run build`, or
+`uv run --group build python scripts/build.py`) and a C compiler
 (Nuitka downloads one on Windows when --assume-yes-for-downloads is set).
 """
 
@@ -21,13 +22,42 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # argparse -> shutil -> zipfile -> pathlib -> urllib -> ssl ...). mvq never
 # executes those code paths; following them would ship OpenSSL, sockets and
 # compression libraries for nothing.
-EXCLUDE = ",".join((
-    "tkinter", "unittest", "pydoc", "test", "email", "http",
-    "subprocess", "threading", "traceback", "tokenize", "argparse", "shutil",
-    "zipfile", "pathlib", "urllib", "ssl", "socket", "select", "hashlib",
-    "lzma", "bz2", "zlib", "decimal", "unicodedata", "tempfile", "random",
-    "statistics", "multiprocessing", "asyncio", "concurrent", "logging", "platform",
-))
+EXCLUDE = ",".join(
+    (
+        "tkinter",
+        "unittest",
+        "pydoc",
+        "test",
+        "email",
+        "http",
+        "subprocess",
+        "threading",
+        "traceback",
+        "tokenize",
+        "argparse",
+        "shutil",
+        "zipfile",
+        "pathlib",
+        "urllib",
+        "ssl",
+        "socket",
+        "select",
+        "hashlib",
+        "lzma",
+        "bz2",
+        "zlib",
+        "decimal",
+        "unicodedata",
+        "tempfile",
+        "random",
+        "statistics",
+        "multiprocessing",
+        "asyncio",
+        "concurrent",
+        "logging",
+        "platform",
+    )
+)
 
 
 def main():
@@ -36,7 +66,9 @@ def main():
     name = args[args.index("--name") + 1] if "--name" in args else "mvq"
     dist = os.path.join(ROOT, "dist", "onefile" if onefile else "standalone")
     cmd = [
-        sys.executable, "-m", "nuitka",
+        sys.executable,
+        "-m",
+        "nuitka",
         "--onefile" if onefile else "--standalone",
         "--python-flag=-m",
         "--python-flag=no_site",

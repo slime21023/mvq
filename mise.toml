@@ -1,0 +1,44 @@
+# Development environment for mvq. `mise install` sets it up; `mise tasks`
+# lists the commands. mvq itself has no runtime dependencies: Python here is
+# only for developing and building it.
+
+[tools]
+python = "3.12"
+uv = "0.12"
+
+[env]
+# Make uv use mise's Python 3.12 and never download its own interpreter.
+UV_PYTHON = "3.12"
+UV_PYTHON_PREFERENCE = "only-system"
+
+[tasks.test]
+description = "Run the unit tests"
+run = "python -m unittest discover -s tests"
+
+[tasks.lint]
+description = "Check lint, formatting and types (ruff, ty); changes nothing"
+run = [
+  "uv run --group dev ruff check",
+  "uv run --group dev ruff format --check",
+  "uv run --group dev ty check",
+]
+
+[tasks.fmt]
+description = "Format the code and apply safe lint fixes (ruff)"
+run = ["uv run --group dev ruff format", "uv run --group dev ruff check --fix"]
+
+[tasks.bench]
+description = "Benchmark latency, memory and output size (extra args go to scripts/bench.py)"
+run = "python scripts/bench.py"
+
+[tasks.build]
+description = "Build the standalone executable with Nuitka into dist/standalone/"
+run = "uv run --group build python scripts/build.py"
+
+[tasks."build:onefile"]
+description = "Build the single-file executable with Nuitka into dist/onefile/"
+run = "uv run --group build python scripts/build.py --onefile"
+
+[tasks.docs]
+description = "Build the documentation site from README.md into docs/_site/ (needs Docker)"
+run = ["python scripts/docs_index.py", "python scripts/docs_build.py"]

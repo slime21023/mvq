@@ -32,21 +32,30 @@ Requires Python 3.10+, no packages.
 
 ```
 python -m mvq info -p path/to/project
-python -m unittest discover -s tests
-python scripts/bench.py
 ```
 
-## Build a native executable
+## Development
+
+The environment is managed with [mise](https://mise.jdx.dev/): `mise.toml`
+pins Python 3.12 and uv; `uv.lock` pins the development tools (Nuitka for
+builds, ruff and ty for checks). mvq itself has no dependencies.
 
 ```
-pip install nuitka
-python scripts/build.py                # dist/…/mvq  (standalone directory)
-python scripts/build.py --onefile      # single file
-python scripts/build.py --name NAME    # another executable name, if mvq clashes on PATH
+mise install                 # Python 3.12 and uv
+mise run test                # unit tests
+mise run lint                # ruff lint and format check, ty type check
+mise run fmt                 # format and apply safe lint fixes
+mise run bench               # latency, memory and output size
+mise run build               # dist/standalone/mvq.dist/mvq  (Nuitka)
+mise run build:onefile       # dist/onefile/mvq  (single file)
+mise run docs                # documentation site into docs/_site (needs Docker)
 ```
 
-The program never depends on its own executable name, so renaming the binary
-(or adding an alias) is enough to coexist with another tool of the same name.
+Without mise, the same commands are `python -m unittest discover -s tests`,
+`python scripts/bench.py`, and `uv run --group build python scripts/build.py`.
+Add `--name NAME` to the build for another executable name: the program never
+depends on its own name, so renaming the binary is enough to coexist with
+another tool called `mvq`.
 
 ## For agents (AGENTS.md snippet)
 

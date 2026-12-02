@@ -6,19 +6,22 @@ resolver can evaluate it later in the right context.
 
 import xml.etree.ElementTree as ET
 
+# A managed-dependency lookup key: (groupId, artifactId, classifier).
+Key = tuple[str, str, str]
+
 
 class PomError(Exception):
     """The file is missing, is not well-formed XML, or is not a POM."""
 
 
-def _strip_namespaces(root):
+def _strip_namespaces(root: ET.Element) -> None:
     for el in root.iter():
         tag = el.tag
         if type(tag) is str and tag[:1] == "{":
             el.tag = tag.rpartition("}")[2]
 
 
-def _text(el, name):
+def _text(el: ET.Element, name: str) -> str | None:
     """Stripped text of child `name`, or None when it is absent or empty."""
     child = el.find(name)
     if child is None:
@@ -29,9 +32,17 @@ def _text(el, name):
 class Dep:
     """A <dependency> as written."""
 
-    __slots__ = ("group", "artifact", "version", "type", "classifier", "scope", "optional")
+    __slots__ = ("artifact", "classifier", "group", "optional", "scope", "type", "version")
 
-    def __init__(self, el):
+    group: str | None
+    artifact: str | None
+    version: str | None
+    type: str | None
+    classifier: str | None
+    scope: str | None
+    optional: str | None
+
+    def __init__(self, el: ET.Element) -> None:
         self.group = _text(el, "groupId")
         self.artifact = _text(el, "artifactId")
         self.version = _text(el, "version")
@@ -49,9 +60,14 @@ class Parent:
     declared value.
     """
 
-    __slots__ = ("group", "artifact", "version", "relpath")
+    __slots__ = ("artifact", "group", "relpath", "version")
 
-    def __init__(self, el):
+    group: str | None
+    artifact: str | None
+    version: str | None
+    relpath: str | None
+
+    def __init__(self, el: ET.Element) -> None:
         self.group = _text(el, "groupId")
         self.artifact = _text(el, "artifactId")
         self.version = _text(el, "version")
@@ -70,18 +86,39 @@ class RawPom:
     """
 
     __slots__ = (
-        "path", "group", "artifact", "version", "parent", "props", "deps",
-        "mgmt", "imports", "mgmt_index", "mgmt_dynamic",
+        "artifact",
+        "deps",
+        "group",
+        "imports",
+        "mgmt",
+        "mgmt_dynamic",
+        "mgmt_index",
+        "parent",
+        "path",
+        "props",
+        "version",
     )
 
+    path: str
+    group: str | None
+    artifact: str | None
+    version: str | None
+    parent: Parent | None
+    props: dict[str, str]
+    deps: list[Dep]
+    mgmt: list[Dep]
+    imports: list[Dep]
+    mgmt_index: dict[Key, list[Dep]]
+    mgmt_dynamic: list[Dep]
 
-def _deps(el):
+
+def _deps(el: ET.Element | None) -> list[Dep]:
     if el is None:
         return []
     return [Dep(d) for d in el.findall("dependency")]
 
 
-def read_pom(path):
+def read_pom(path: str) -> RawPom:
     """Parse `path` into a RawPom. Raises PomError on any read or parse failure."""
     try:
         root = ET.parse(path).getroot()
@@ -99,7 +136,7 @@ def read_pom(path):
     parent = root.find("parent")
     pom.parent = None if parent is None else Parent(parent)
 
-    props = {}
+    props: dict[str, str] = {}
     props_el = root.find("properties")
     if props_el is not None:
         for child in props_el:
@@ -109,7 +146,10 @@ def read_pom(path):
 
     pom.deps = _deps(root.find("dependencies"))
 
-    mgmt, imports, index, dynamic = [], [], {}, []
+    mgmt: list[Dep] = []
+    imports: list[Dep] = []
+    index: dict[Key, list[Dep]] = {}
+    dynamic: list[Dep] = []
     for d in _deps(root.find("dependencyManagement/dependencies")):
         if d.type == "pom" and d.scope == "import":
             imports.append(d)

@@ -1,9 +1,20 @@
 """Command-line interface: argument parsing, the four commands, output and exit codes."""
 
+import io
 import os
 import sys
 
 from .resolve import Project, ProjectError
+
+# Typing-only imports: type checkers treat TYPE_CHECKING as true, while at runtime
+# nothing is imported (PRD §4.3 keeps the runtime to five stdlib modules).
+TYPE_CHECKING = False
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from typing import TextIO
+
+# A command result: JSON records, and the plain-text lines for the same data.
+Result = tuple[list[dict[str, object]], list[str]]
 
 HELP = """\
 Usage: {prog} <command> [query] [options]
@@ -27,20 +38,20 @@ class UsageError(Exception):
 
 
 class Options:
-    __slots__ = ("command", "query", "path", "json", "use_m2")
+    __slots__ = ("command", "json", "path", "query", "use_m2")
 
-    def __init__(self):
-        self.command = None
-        self.query = None
+    def __init__(self) -> None:
+        self.command = ""
+        self.query: str | None = None
         self.path = "."
         self.json = False
         self.use_m2 = True
 
 
-def parse_args(argv):
+def parse_args(argv: list[str]) -> Options | None:
     """Parse argv into Options, or return None when help was requested."""
     opts = Options()
-    positional = []
+    positional: list[str] = []
     args = iter(argv)
     for arg in args:
         if arg in ("-h", "--help"):
@@ -51,7 +62,7 @@ def parse_args(argv):
                 raise UsageError(f"Missing value for {arg}")
             opts.path = value
         elif arg.startswith("--path="):
-            opts.path = arg[len("--path="):]
+            opts.path = arg[len("--path=") :]
         elif arg == "--json":
             opts.json = True
         elif arg == "--no-m2":
@@ -78,8 +89,9 @@ def parse_args(argv):
     return opts
 
 
-def cmd_info(project, query):
-    data, lines = [], []
+def cmd_info(project: Project, query: str | None) -> Result:
+    data: list[dict[str, object]] = []
+    lines: list[str] = []
     for m in project.models:
         coord = f"{m.group or '?'}:{m.artifact or '?'}:{m.version or '?'}"
         data.append({"mod": coord, "file": m.rel})
@@ -87,9 +99,10 @@ def cmd_info(project, query):
     return data, lines
 
 
-def cmd_deps(project, query):
+def cmd_deps(project: Project, query: str | None) -> Result:
     needle = query.lower() if query else None
-    data, lines = [], []
+    data: list[dict[str, object]] = []
+    lines: list[str] = []
     for m in project.models:
         deps = m.dependencies()
         if needle:
@@ -102,9 +115,10 @@ def cmd_deps(project, query):
     return data, lines
 
 
-def cmd_props(project, query):
+def cmd_props(project: Project, query: str | None) -> Result:
     needle = query.lower() if query else None
-    data, lines = [], []
+    data: list[dict[str, object]] = []
+    lines: list[str] = []
     for m in project.models:
         props = m.properties(needle)
         if not props:
@@ -114,15 +128,20 @@ def cmd_props(project, query):
     return data, lines
 
 
-HANDLERS = {"info": cmd_info, "deps": cmd_deps, "search": cmd_deps, "props": cmd_props}
+HANDLERS: "dict[str, Callable[[Project, str | None], Result]]" = {
+    "info": cmd_info,
+    "deps": cmd_deps,
+    "search": cmd_deps,
+    "props": cmd_props,
+}
 
 
-def _one_line(text):
+def _one_line(text: object) -> str:
     return " ".join(str(text).split())
 
 
-def run(opts, out, err):
-    def warn(msg):
+def run(opts: Options, out: "TextIO", err: "TextIO") -> int:
+    def warn(msg: str) -> None:
         err.write(_one_line(msg) + "\n")
 
     try:
@@ -140,22 +159,24 @@ def run(opts, out, err):
     data, lines = HANDLERS[opts.command](project, opts.query)
     if opts.json:
         import json
+
         out.write(json.dumps(data, separators=(",", ":"), ensure_ascii=False) + "\n")
     elif lines:
         out.write("\n".join(lines) + "\n")
     return 0
 
 
-def _prog():
+def _prog() -> str:
     name = os.path.splitext(os.path.basename(sys.argv[0] or ""))[0]
     return "mvq" if name in ("", "__main__", "python", "-c") else name
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     """Entry point. Returns the process exit code; never prints a traceback."""
     for stream in (sys.stdout, sys.stderr):
-        if hasattr(stream, "reconfigure"):
-            try:
+        if isinstance(stream, io.TextIOWrapper):  # io is loaded at interpreter start
+            # Not contextlib.suppress: that would add an import to every start.
+            try:  # noqa: SIM105
                 stream.reconfigure(encoding="utf-8", errors="replace")
             except (OSError, ValueError):
                 pass

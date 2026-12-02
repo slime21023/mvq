@@ -9,6 +9,7 @@ on:
       - README.md
       - docs/**
       - scripts/docs_index.py
+      - mise.toml
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -26,11 +27,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - uses: jdx/mise-action@v5
       - name: Generate docs/index.md from README.md
-        run: python scripts/docs_index.py
+        run: mise exec -- python scripts/docs_index.py
       - uses: actions/configure-pages@v5
       - name: Build with Jekyll
         uses: actions/jekyll-build-pages@v1

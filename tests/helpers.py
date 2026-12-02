@@ -46,8 +46,11 @@ def props(**kv):
 
 
 def parent(g, a, v, relpath=None):
-    rp = "" if relpath is None else (
-        "<relativePath/>" if relpath == "" else f"<relativePath>{relpath}</relativePath>")
+    rp = (
+        ""
+        if relpath is None
+        else ("<relativePath/>" if relpath == "" else f"<relativePath>{relpath}</relativePath>")
+    )
     return f"<parent>{gav(g, a, v)}{rp}</parent>"
 
 
@@ -75,7 +78,7 @@ class ProjectCase(unittest.TestCase):
 
     def install(self, g, a, v, text):
         """Put a POM into the fake local repository."""
-        rel = "/".join(g.split(".") + [a, v, f"{a}-{v}.pom"])
+        rel = "/".join([*g.split("."), a, v, f"{a}-{v}.pom"])
         self.write({rel: text}, base=self.repo)
 
     def mvq(self, *args):

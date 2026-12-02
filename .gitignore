@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 docs/index.md
 docs/_site/
+.venv/
+*.egg-info/
