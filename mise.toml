@@ -20,7 +20,11 @@ description = "Check lint, formatting and types (ruff, ty); changes nothing"
 run = [
   "uv run --group dev ruff check",
   "uv run --group dev ruff format --check",
-  "uv run --group dev ty check",
+  # ty assumes the host platform; check all three so Windows-only code is
+  # caught on Linux CI and the reverse.
+  "uv run --group dev ty check --python-platform linux",
+  "uv run --group dev ty check --python-platform darwin",
+  "uv run --group dev ty check --python-platform win32",
 ]
 
 [tasks.fmt]

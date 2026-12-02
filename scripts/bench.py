@@ -138,6 +138,7 @@ _win_peak_mb = 0.0
 
 def _win_peak_rss(proc):
     """Peak working set of a finished child on Windows, in MB (handle still open)."""
+    assert sys.platform == "win32"  # also tells type checkers that WinDLL exists
     import ctypes
     from ctypes import wintypes
 
@@ -178,7 +179,7 @@ def run(cmd, args, runs):
         )
         stdout, stderr = p.communicate()
         times.append((time.perf_counter() - t) * 1000)
-        if os.name == "nt":
+        if sys.platform == "win32":
             _win_peak_mb = max(_win_peak_mb, _win_peak_rss(p))
         if p.returncode != 0:
             sys.exit(f"command failed ({p.returncode}): {' '.join(args)}: {stderr.strip()}")
