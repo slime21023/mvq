@@ -1,3 +1,5 @@
 dist/
 __pycache__/
 *.pyc
+docs/index.md
+docs/_site/

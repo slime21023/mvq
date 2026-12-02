@@ -1,0 +1,16 @@
+# Jekyll site for mvq's documentation page.
+# docs/index.md is generated from the repository README (see
+# .github/workflows/pages.yml); do not edit it by hand.
+title: mvq
+description: Read-only, offline Maven query CLI built for AI agents
+baseurl: /mvq
+repo_url: https://github.com/slime21023/mvq
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false
+highlighter: rouge
+
+exclude:
+  - _site

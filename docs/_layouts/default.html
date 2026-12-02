@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ site.title }} · {{ site.description }}</title>
+<meta name="description" content="{{ site.description }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+</head>
+<body>
+{%- comment -%}
+  The README's H1 and the text before its first H2 become the hero; every
+  H2 starts a section and gets an entry in the navigation. kramdown renders
+  headings as <h2 id="...">Text</h2>, which is what the splitting relies on.
+{%- endcomment -%}
+{%- assign intro = content | split: '<h2' | first -%}
+{%- assign body = content | remove_first: intro -%}
+{%- assign sections = body | split: '<h2 id="' -%}
+
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="{{ '/' | relative_url }}">{{ site.title }}</a>
+    <nav class="sections" aria-label="Sections">
+      {%- for part in sections offset:1 -%}
+        {%- assign id = part | split: '"' | first -%}
+        {%- assign label = part | split: '</h2>' | first | remove_first: id | remove_first: '">' | strip_html -%}
+        <a href="#{{ id }}">{{ label }}</a>
+      {%- endfor -%}
+    </nav>
+    <a class="repo" href="{{ site.repo_url }}">GitHub</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    {{ intro }}
+    <p class="actions">
+      {%- if sections.size > 1 -%}
+        {%- assign first_id = sections[1] | split: '"' | first -%}
+        <a class="btn primary" href="#{{ first_id }}">Get started</a>
+      {%- endif -%}
+      <a class="btn" href="{{ site.repo_url }}">View on GitHub</a>
+    </p>
+  </section>
+
+  <article class="doc">
+    {{ body }}
+  </article>
+</main>
+
+<footer class="foot">
+  <span>{{ site.title }} · {{ site.description }}</span>
+  <a href="{{ site.repo_url }}">Source on GitHub</a>
+</footer>
+
+<script>
+{
+  for (const pre of document.querySelectorAll(".doc pre")) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "copy";
+    btn.textContent = "Copy";
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(pre.innerText.replace(/\n$/, ""));
+        btn.textContent = "Copied";
+      } catch (e) {
+        btn.textContent = "Select to copy";
+      }
+      setTimeout(() => { btn.textContent = "Copy"; }, 1600);
+    });
+    const box = document.createElement("div");
+    box.className = "codebox";
+    pre.before(box);
+    box.append(pre, btn);
+  }
+}
+</script>
+</body>
+</html>

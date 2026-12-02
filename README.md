@@ -14,9 +14,9 @@ mvq deps [keyword]       # direct dependencies per module
 mvq search <keyword>     # only modules with matching dependencies
 mvq props [keyword]      # effective properties (incl. inherited)
 
--p, --path PATH         pom.xml or project directory (default: .)
---json                  compact single-line JSON
---no-m2                 do not read the local Maven repository
+-p, --path PATH          pom.xml or project directory (default: .)
+--json                   compact single-line JSON
+--no-m2                  do not read the local Maven repository
 ```
 
 The local repository is `$MAVEN_REPO_LOCAL` if set, otherwise `~/.m2/repository`.
