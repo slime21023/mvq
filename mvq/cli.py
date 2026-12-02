@@ -148,7 +148,7 @@ def run(opts, out, err):
 
 def _prog():
     name = os.path.splitext(os.path.basename(sys.argv[0] or ""))[0]
-    return "mq" if name in ("", "__main__", "python", "-c") else name
+    return "mvq" if name in ("", "__main__", "python", "-c") else name
 
 
 def main(argv=None):

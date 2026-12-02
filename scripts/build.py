@@ -1,12 +1,12 @@
-"""Build mq with Nuitka.
+"""Build mvq with Nuitka.
 
 Usage:
   python scripts/build.py                 # --standalone directory build (default)
   python scripts/build.py --onefile       # single-file build
-  python scripts/build.py --name mvnq     # rename the executable (avoid PATH clashes)
+  python scripts/build.py --name NAME     # another executable name (avoid PATH clashes)
 
-Output goes to dist/standalone/mq.dist/ or dist/onefile/ (separate folders, since a
-onefile build removes its intermediate mq.dist). Requires `pip install nuitka` and a C compiler
+Output goes to dist/standalone/mvq.dist/ or dist/onefile/ (separate folders, since a
+onefile build removes its intermediate mvq.dist). Requires `pip install nuitka` and a C compiler
 (Nuitka downloads one on Windows when --assume-yes-for-downloads is set).
 """
 
@@ -18,7 +18,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # PRD §4.3 exclusions, plus modules reachable only through lazy, function-level
 # imports in the stdlib (os.popen -> subprocess -> threading -> traceback ->
-# argparse -> shutil -> zipfile -> pathlib -> urllib -> ssl ...). mq never
+# argparse -> shutil -> zipfile -> pathlib -> urllib -> ssl ...). mvq never
 # executes those code paths; following them would ship OpenSSL, sockets and
 # compression libraries for nothing.
 EXCLUDE = ",".join((
@@ -33,7 +33,7 @@ EXCLUDE = ",".join((
 def main():
     args = sys.argv[1:]
     onefile = "--onefile" in args
-    name = args[args.index("--name") + 1] if "--name" in args else "mq"
+    name = args[args.index("--name") + 1] if "--name" in args else "mvq"
     dist = os.path.join(ROOT, "dist", "onefile" if onefile else "standalone")
     cmd = [
         sys.executable, "-m", "nuitka",
@@ -45,7 +45,7 @@ def main():
         f"--output-filename={name}",
         "--assume-yes-for-downloads",
         "--remove-output",
-        os.path.join(ROOT, "mq"),
+        os.path.join(ROOT, "mvq"),
     ]
     print(" ".join(cmd), flush=True)
     code = subprocess.call(cmd, cwd=ROOT)

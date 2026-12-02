@@ -1,10 +1,10 @@
-"""Measure mq latency, peak memory and output size against PRD §4.1/§4.2.
+"""Measure mvq latency, peak memory and output size against PRD §4.1/§4.2.
 
 Usage:
-  python scripts/bench.py                 # benchmark `python -m mq`
-  python scripts/bench.py --bin dist/mq   # benchmark a compiled binary
-  python scripts/bench.py --bin dist/mq --check   # fail if a target is missed
-  python scripts/bench.py --bin dist/mq --onefile # use the --onefile targets
+  python scripts/bench.py                 # benchmark `python -m mvq`
+  python scripts/bench.py --bin dist/mvq   # benchmark a compiled binary
+  python scripts/bench.py --bin dist/mvq --check   # fail if a target is missed
+  python scripts/bench.py --bin dist/mvq --onefile # use the --onefile targets
 
 Tokens are estimated as characters / 4 (no tokenizer dependency).
 Latency targets apply to --standalone binaries; interpreted runs are informational.
@@ -152,10 +152,10 @@ def main():
     if "--bin" in args:
         cmd = [os.path.abspath(args[args.index("--bin") + 1])]
     else:
-        cmd = [sys.executable, "-m", "mq"]
-    env_repo = tempfile.mkdtemp(prefix="mq-bench-repo-")
+        cmd = [sys.executable, "-m", "mvq"]
+    env_repo = tempfile.mkdtemp(prefix="mvq-bench-repo-")
     os.environ["MAVEN_REPO_LOCAL"] = env_repo
-    tmp = tempfile.mkdtemp(prefix="mq-bench-")
+    tmp = tempfile.mkdtemp(prefix="mvq-bench-")
     try:
         single = os.path.join(tmp, "single")
         medium = os.path.join(tmp, "medium")

@@ -2,7 +2,7 @@ import os
 import unittest
 
 from helpers import ProjectCase, dep, deps, gav, mgmt, parent, pom, props, bom_import
-from mq.pom import PomError, read_pom
+from mvq.pom import PomError, read_pom
 
 
 class ReadPomTest(ProjectCase):

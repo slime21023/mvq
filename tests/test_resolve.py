@@ -2,7 +2,7 @@ import os
 import unittest
 
 from helpers import ProjectCase, bom_import, dep, deps, gav, mgmt, parent, pom, props
-from mq.resolve import Project, discover, interpolate
+from mvq.resolve import Project, discover, interpolate
 
 
 class InterpolateTest(unittest.TestCase):

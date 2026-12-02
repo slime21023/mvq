@@ -32,10 +32,10 @@ jobs:
       - name: Smoke test and benchmark
         shell: bash
         run: |
-          BIN=$(find dist/standalone -type f \( -name mq -o -name mq.exe \) | head -1)
+          BIN=$(find dist/standalone -type f \( -name mvq -o -name mvq.exe \) | head -1)
           "$BIN" -h
           python scripts/bench.py --bin "$BIN"
       - uses: actions/upload-artifact@v4
         with:
-          name: mq-${{ matrix.target }}
+          name: mvq-${{ matrix.target }}
           path: dist/standalone/

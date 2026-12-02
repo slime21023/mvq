@@ -1,8 +1,8 @@
-# Product Requirements Document (PRD): `mq` — A Lightweight Maven Query CLI Built for AI Agents
+# Product Requirements Document (PRD): `mvq` — A Lightweight Maven Query CLI Built for AI Agents
 
 | Attribute | Value |
 | --- | --- |
-| **Product name** | `mq` (Maven Query CLI) |
+| **Product name** | `mvq` (Maven Query CLI) |
 | **Version** | v1.0.0 (revised) |
 | **Target audience** | AI coding agents (Claude Code, Cursor, Codex, custom LLM agents) and developer automation scripts |
 | **Tech stack** | Python 3.10+ (standard library only, zero external dependencies) + Nuitka (`--standalone` directory distribution by default, optional `--onefile` single binary) |
@@ -45,7 +45,7 @@ A zero-dependency, read-only, low-latency Maven project query CLI that lets AI a
 
 ### 3.1 CLI Interface
 
-Basic syntax: `mq <command> [query] [options]`
+Basic syntax: `mvq <command> [query] [options]`
 
 #### Subcommands
 
@@ -151,16 +151,16 @@ Sizes on Windows x64: standalone directory 13 MB; onefile 4.3 MB at 134–145 ms
 
 Baseline: a standard 200-line `pom.xml` (about 1,800 tokens).
 
-* `mq info` output must be under 30 tokens (> 98% savings).
-* `mq search <keyword>` output must be under 40 tokens (> 97% savings).
-* `mq deps --json` output must be under 350 tokens (> 80% savings).
+* `mvq info` output must be under 30 tokens (> 98% savings).
+* `mvq search <keyword>` output must be under 40 tokens (> 97% savings).
+* `mvq deps --json` output must be under 350 tokens (> 80% savings).
 
 ### 4.3 Build, Cross-Platform & Name-Collision Strategy
 
 * **Zero external dependencies**: At runtime only these Python standard library modules are used: `sys`, `os`, `re`, `json`, `xml.etree.ElementTree`. Argument parsing is hand-written rather than `argparse`, to keep `--help` within 15 lines and invalid arguments on exit code `1` with a single-line error; paths use `os.path` rather than `pathlib`. Tests use the standard library's `unittest`; Nuitka is the only build-time dependency.
 * **Slim Nuitka builds**: Explicitly exclude unneeded standard library modules at compile time (`tkinter`, `unittest`, `pydoc`, `test`, `email`, `http`), plus modules reachable only through lazy, function-level imports inside the standard library (e.g., `os.popen` → `subprocess` → … → `urllib` → `ssl`). Without these exclusions, the build ships OpenSSL, sockets, and compression libraries that never run (23 MB vs 13 MB on Windows). The full list lives in `scripts/build.py`.
 * **Supported platforms**: Linux (x86_64 / arm64), macOS (Apple Silicon / Intel), and Windows (x64).
-* **Command name collisions**: `mq` is a short name and may collide on `PATH` with existing tools (e.g., the Markdown AST query tool also named `mq`). Release and install scripts must support coexisting via an alias or a renamed binary (e.g., `mvnq`); core logic must not depend on the executable's name.
+* **Command name**: The tool was renamed from `mq` to `mvq` because `mq` collides on `PATH` with existing tools (e.g., the Markdown AST query tool `mq`). Release and install scripts must still support an alias or a renamed binary (`scripts/build.py --name`); core logic must not depend on the executable's name.
 
 ### 4.4 Error Handling & Exit Codes
 
@@ -180,13 +180,13 @@ Can be dropped directly into a project's `AGENTS.md` or a system prompt:
 
 ```markdown
 ### Maven Project Queries
-When inspecting a local Maven project's structure, properties, or dependency versions, **never read an entire `pom.xml` or run an unfiltered `mvn dependency:tree`**. Use the `mq` CLI instead:
-- All modules and versions: `mq info --json`
-- Whether a package is used, and its version: `mq search <package keyword>`
-- All direct dependencies: `mq deps --json`
-- Effective property values: `mq props <property keyword>`
+When inspecting a local Maven project's structure, properties, or dependency versions, **never read an entire `pom.xml` or run an unfiltered `mvn dependency:tree`**. Use the `mvq` CLI instead:
+- All modules and versions: `mvq info --json`
+- Whether a package is used, and its version: `mvq search <package keyword>`
+- All direct dependencies: `mvq deps --json`
+- Effective property values: `mvq props <property keyword>`
 
-Only when `mq` reports a version as `managed` and the final transitive dependency tree must be confirmed, fall back to:
+Only when `mvq` reports a version as `managed` and the final transitive dependency tree must be confirmed, fall back to:
 `mvn dependency:tree -q -Dincludes=<groupId:artifactId>`
 ```
 

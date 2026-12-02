@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from mq.cli import main
+from mvq.cli import main
 
 NS = 'xmlns="http://maven.apache.org/POM/4.0.0"'
 
@@ -55,7 +55,7 @@ class ProjectCase(unittest.TestCase):
     """Each test gets a temp project dir (`self.root`) and an empty fake repo (`self.repo`)."""
 
     def setUp(self):
-        self.tmp = tempfile.mkdtemp(prefix="mq-test-")
+        self.tmp = tempfile.mkdtemp(prefix="mvq-test-")
         self.root = os.path.join(self.tmp, "proj")
         self.repo = os.path.join(self.tmp, "repo")
         os.makedirs(self.root)
@@ -78,7 +78,7 @@ class ProjectCase(unittest.TestCase):
         rel = "/".join(g.split(".") + [a, v, f"{a}-{v}.pom"])
         self.write({rel: text}, base=self.repo)
 
-    def mq(self, *args):
+    def mvq(self, *args):
         """Run the CLI against self.root; returns (exit_code, stdout, stderr)."""
         argv = list(args)
         if "-p" not in argv and "--path" not in argv:
