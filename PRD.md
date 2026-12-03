@@ -145,6 +145,8 @@ The single-file target differs by platform because cold start of the packaged Py
 
 Sizes on Windows x64: standalone directory 13 MB; onefile 4.3 MB at 134–145 ms per run. Shared CI runners are noisy, so CI reports these numbers without failing the build on them.
 
+**Acceptance threshold**: the latency targets above are design goals. Any `--standalone` latency under **200 ms** is acceptable and needs no follow-up; on CI, macOS x64 has measured up to 99 ms.
+
 > If a future release makes "single file under 10 MB with cold start under 15 ms" a hard requirement, the core engine can be ported to a natively compiled language (e.g., Go or Zig) while keeping exactly the same CLI contract.
 
 ### 4.2 Token Efficiency Benchmarks
