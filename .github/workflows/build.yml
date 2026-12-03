@@ -1,10 +1,21 @@
 name: build
 
+# Documentation-only changes skip this workflow (pages.yml builds the site).
+# GitHub does not apply path filters to tag pushes, so v* tags always build.
+# scripts/docs_*.py are not ignored: they are Python, checked by the lint job.
 on:
   push:
     branches: [main]
     tags: ["v*"]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".github/workflows/pages.yml"
   pull_request:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".github/workflows/pages.yml"
 
 jobs:
   lint:
