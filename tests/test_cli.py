@@ -1,5 +1,7 @@
 import json
 import os
+import subprocess
+import sys
 import unittest
 
 from helpers import ProjectCase, dep, deps, gav, mgmt, parent, pom, props
@@ -165,6 +167,34 @@ class CliErrorTest(ProjectCase):
         self.assertEqual(out, "")
         self.assertTrue(err.endswith("Error: All pom.xml files failed to parse\n"))
         self.assertNotIn("Traceback", err)
+
+
+class ClosedStdoutTest(ProjectCase):
+    """A reader that stops early (`mvq deps | head -1`) must not produce errors.
+
+    Windows reports a closed pipe as EINVAL rather than EPIPE, and buffered
+    output only fails at interpreter exit, so this runs a real process.
+    """
+
+    def run_closed(self, *args):
+        proc = subprocess.Popen(
+            [sys.executable, "-m", "mvq", *args],
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        assert proc.stdout is not None and proc.stderr is not None
+        proc.stdout.close()  # before mvq writes anything: it is still starting up
+        err = proc.stderr.read().decode("utf-8", "replace")
+        proc.stderr.close()
+        return proc.wait(), err
+
+    def test_results(self):
+        self.write({"pom.xml": pom(gav("com.app", "root", "1.0.0"))})
+        self.assertEqual(self.run_closed("info", "--no-m2", "-p", self.root), (0, ""))
+
+    def test_help(self):
+        self.assertEqual(self.run_closed("-h"), (0, ""))
 
 
 if __name__ == "__main__":

@@ -172,6 +172,8 @@ Multi-line Python tracebacks are forbidden. All errors and warnings are written 
 | `1` | Path does not exist, no `pom.xml` found, or invalid CLI arguments | `Error: No pom.xml found in .` |
 | `2` | Every `pom.xml` found failed to parse, leaving no valid data | `Error: All pom.xml files failed to parse` |
 
+When the reader closes `stdout` early (e.g., `mvq deps | head -1`), the rest of the output is dropped silently and the exit code stays `0`. Windows reports this as `EINVAL` rather than `EPIPE`, and buffered output would otherwise fail only at interpreter exit (an "Exception ignored" message and exit code `120`), so output is flushed explicitly and `stdout` is then pointed at the null device.
+
 ---
 
 ## 5. Agent Integration Guideline

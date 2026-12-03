@@ -160,10 +160,33 @@ def run(opts: Options, out: "TextIO", err: "TextIO") -> int:
     if opts.json:
         import json
 
-        out.write(json.dumps(data, separators=(",", ":"), ensure_ascii=False) + "\n")
+        _emit(out, json.dumps(data, separators=(",", ":"), ensure_ascii=False) + "\n")
     elif lines:
-        out.write("\n".join(lines) + "\n")
+        _emit(out, "\n".join(lines) + "\n")
     return 0
+
+
+def _emit(out: "TextIO", text: str) -> None:
+    """Write `text` to stdout and flush it now.
+
+    When the reader has gone away (`mvq deps | head -1`), the rest of the
+    output is dropped quietly. Flushing here makes that failure happen where
+    it can be handled; otherwise it surfaces at interpreter exit as an
+    "Exception ignored" message on stderr and exit code 120.
+    """
+    try:
+        out.write(text)
+        out.flush()
+    except OSError as e:
+        # POSIX reports a closed pipe as EPIPE; Windows reports EINVAL (22).
+        if not isinstance(e, BrokenPipeError) and e.errno != 22:
+            raise
+        # Point stdout at the null device, so the flush at exit succeeds too
+        # (try/except rather than contextlib.suppress, which costs an import).
+        try:  # noqa: SIM105
+            os.dup2(os.open(os.devnull, os.O_WRONLY), out.fileno())
+        except (OSError, ValueError):  # not backed by a file descriptor
+            pass
 
 
 def _prog() -> str:
@@ -184,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         opts = parse_args(sys.argv[1:] if argv is None else argv)
         if opts is None:
-            out.write(HELP.format(prog=_prog()))
+            _emit(out, HELP.format(prog=_prog()))
             return 0
         return run(opts, out, err)
     except UsageError as e:
